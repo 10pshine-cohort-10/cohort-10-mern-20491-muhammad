@@ -1,5 +1,17 @@
 import mongoose from "mongoose";
 
+/**
+ * @typedef {Object} NoteDocument
+ * @property {string} title
+ * @property {string} content
+ * @property {mongoose.Types.ObjectId} user
+ * @property {Date} createdAt
+ * @property {Date} updatedAt
+ */
+
+/**
+ * @type {mongoose.Schema<NoteDocument>}
+ */
 const noteSchema = new mongoose.Schema(
     {
         title: {
@@ -25,6 +37,11 @@ const noteSchema = new mongoose.Schema(
     {
         timestamps: true,
         toJSON: {
+            /**
+             * @param {mongoose.Document} document
+             * @param {Record<string, any>} returnedObject
+             * @returns {Record<string, any>}
+             */
             transform: (document, returnedObject) => {
                 delete returnedObject.__v;
                 return returnedObject;
