@@ -78,6 +78,22 @@ beforeEach(async () => {
 
 describe("Notes API", () => {
     describe("POST /api/notes", () => {
+        it("should reject URL-encoded requests", async () => {
+    const response = await request(app)
+        .post("/api/notes")
+        .set("Authorization", `Bearer ${token}`)
+        .type("form")
+        .send({
+            title: "My Note",
+            content: "Note content",
+        });
+
+    expect(response.status).to.equal(415);
+    expect(response.body.success).to.equal(false);
+    expect(response.body.message).to.equal(
+        "Notes API only accepts application/json requests"
+    );
+});
         it("should create a new note", async () => {
             const response = await request(app)
                 .post("/api/notes")

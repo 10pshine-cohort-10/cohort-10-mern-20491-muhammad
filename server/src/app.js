@@ -22,6 +22,17 @@ app.use(
         credentials: true,
     })
 );
+app.use("/api/notes", (req, res, next) => {
+    if (req.is("application/x-www-form-urlencoded")) {
+        return res.status(415).json({
+            success: false,
+            message: "Notes API only accepts application/json requests",
+        });
+    }
+
+    next();
+});
+
 app.use(express.json({ limit: "64kb" }));
 app.use(express.urlencoded({ extended: true, limit: "10kb" }));
 
