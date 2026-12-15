@@ -1,21 +1,64 @@
 import { useCallback, useEffect, useState } from 'react'
+import DOMPurify from 'dompurify'
+import { EditorContent, useEditor } from '@tiptap/react'
+import StarterKit from '@tiptap/starter-kit'
+import Underline from '@tiptap/extension-underline'
 import { getApiError, notesApi } from '../api/api'
 import { useAuth } from '../context/useAuth'
+import { countCharacters, hasVisibleText, toPlainTextEditorHtml } from '../utils/noteContent'
 
 const emptyForm = { title: '', content: '' }
+const MAX_CONTENT_LENGTH = 10000
+
+const toEditorContent = (content, contentFormat = 'plain') => {
+  if (contentFormat === 'rich') return DOMPurify.sanitize(content)
+  return toPlainTextEditorHtml(content)
+}
+
+const getContentText = (content, contentFormat = 'plain') => {
+  if (contentFormat !== 'rich') return content
+  const safeContent = toEditorContent(content, contentFormat)
+  return new DOMParser().parseFromString(safeContent, 'text/html').body.textContent
+}
+
+const getContentLength = (content, contentFormat = 'plain') => countCharacters(getContentText(content, contentFormat))
+
+const isContentEmpty = (content, contentFormat = 'plain') => !hasVisibleText(getContentText(content, contentFormat))
 
 function NoteEditor({ note, onSave, onCancel, busy }) {
   const [form, setForm] = useState(
-    note ? { title: note.title, content: note.content } : emptyForm,
+    note ? { title: note.title, content: toEditorContent(note.content, note.contentFormat) } : emptyForm,
   )
+  const [contentLength, setContentLength] = useState(note ? getContentLength(note.content, note.contentFormat) : 0)
+  const editor = useEditor({
+    extensions: [StarterKit, Underline],
+    content: note ? toEditorContent(note.content, note.contentFormat) : '',
+    editorProps: {
+      attributes: {
+        'aria-label': 'Note content',
+        class: 'rich-text-area',
+      },
+    },
+    onUpdate: ({ editor: currentEditor }) => {
+      setForm((current) => ({ ...current, content: currentEditor.getHTML() }))
+      setContentLength(getContentLength(currentEditor.getHTML(), 'rich'))
+    },
+  })
 
-  const update = (event) => {
-    setForm({ ...form, [event.target.name]: event.target.value })
+  const updateTitle = (event) => {
+    setForm((current) => ({ ...current, title: event.target.value }))
   }
 
   const submit = (event) => {
     event.preventDefault()
-    onSave(form)
+    if (!editor || isContentEmpty(editor.getHTML(), 'rich') || contentLength > MAX_CONTENT_LENGTH) return
+    onSave({ ...form, contentFormat: 'rich' })
+  }
+
+  const runCommand = (command) => {
+    if (!editor) return
+    command(editor)
+    editor.commands.focus()
   }
 
   return (
@@ -34,33 +77,40 @@ function NoteEditor({ note, onSave, onCancel, busy }) {
         <input
           name="title"
           value={form.title}
-          onChange={update}
+          onChange={updateTitle}
           required
           minLength={1}
           maxLength={100}
           placeholder="Give your note a title"
         />
       </label>
-      <label>
-        Note
-        <textarea
-          name="content"
-          value={form.content}
-          onChange={update}
-          required
-          minLength={1}
-          maxLength={10000}
-          rows={6}
-          placeholder="Start writing..."
-        />
-      </label>
+      <div className="rich-editor-field">
+        <span className="field-label" id="note-content-label">Note</span>
+        <div className="rich-editor" aria-labelledby="note-content-label">
+          <div className="editor-toolbar" role="toolbar" aria-label="Text formatting">
+            <button type="button" aria-label="Bold" title="Bold" aria-pressed={editor?.isActive('bold') || false} disabled={!editor} onClick={() => runCommand((instance) => instance.chain().toggleBold().run())}><strong>B</strong></button>
+            <button type="button" aria-label="Italic" title="Italic" aria-pressed={editor?.isActive('italic') || false} disabled={!editor} onClick={() => runCommand((instance) => instance.chain().toggleItalic().run())}><em>I</em></button>
+            <button type="button" aria-label="Underline" title="Underline" aria-pressed={editor?.isActive('underline') || false} disabled={!editor} onClick={() => runCommand((instance) => instance.chain().toggleUnderline().run())}><u>U</u></button>
+            <span className="toolbar-divider" aria-hidden="true" />
+            <button type="button" aria-label="Heading 1" title="Heading 1" aria-pressed={editor?.isActive('heading', { level: 1 }) || false} disabled={!editor} onClick={() => runCommand((instance) => instance.chain().toggleHeading({ level: 1 }).run())}>H1</button>
+            <button type="button" aria-label="Heading 2" title="Heading 2" aria-pressed={editor?.isActive('heading', { level: 2 }) || false} disabled={!editor} onClick={() => runCommand((instance) => instance.chain().toggleHeading({ level: 2 }).run())}>H2</button>
+            <span className="toolbar-divider" aria-hidden="true" />
+            <button type="button" aria-label="Bulleted list" title="Bulleted list" aria-pressed={editor?.isActive('bulletList') || false} disabled={!editor} onClick={() => runCommand((instance) => instance.chain().toggleBulletList().run())}>• List</button>
+            <button type="button" aria-label="Numbered list" title="Numbered list" aria-pressed={editor?.isActive('orderedList') || false} disabled={!editor} onClick={() => runCommand((instance) => instance.chain().toggleOrderedList().run())}>1. List</button>
+            <span className="toolbar-divider" aria-hidden="true" />
+            <button type="button" aria-label="Undo" title="Undo" disabled={!editor?.can().undo()} onClick={() => runCommand((instance) => instance.chain().undo().run())}>↶</button>
+            <button type="button" aria-label="Redo" title="Redo" disabled={!editor?.can().redo()} onClick={() => runCommand((instance) => instance.chain().redo().run())}>↷</button>
+          </div>
+          <EditorContent editor={editor} />
+        </div>
+      </div>
       <div className="editor-actions">
-        <span className="muted small">{form.content.length}/10,000 characters</span>
+        <span className={`muted small ${contentLength > MAX_CONTENT_LENGTH ? 'character-limit-error' : ''}`} aria-live="polite">{contentLength.toLocaleString()}/10,000 characters</span>
         <div className="button-row">
           <button type="button" className="button secondary" onClick={onCancel}>
             Cancel
           </button>
-          <button className="button primary" disabled={busy}>
+          <button className="button primary" disabled={busy || !editor || isContentEmpty(editor.getHTML(), 'rich') || contentLength > MAX_CONTENT_LENGTH}>
             {busy ? 'Saving...' : note ? 'Save changes' : 'Save note'}
           </button>
         </div>
@@ -94,7 +144,11 @@ function NoteCard({ note, onEdit, onDelete, deleting }) {
         </div>
       </div>
       <h2>{note.title}</h2>
-      <p className="note-content">{note.content}</p>
+      {note.contentFormat === 'rich' ? (
+        <div className="note-content rich-note-content" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(note.content) }} />
+      ) : (
+        <p className="note-content">{note.content}</p>
+      )}
       <footer>Updated {date}</footer>
     </article>
   )

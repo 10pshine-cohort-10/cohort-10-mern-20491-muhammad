@@ -89,6 +89,30 @@ input:focus, textarea:focus { border-color: #9589e8; box-shadow: 0 0 0 3px #6654
 .new-note span { font-size: 1.2rem; font-weight: 400; }
 .notes-main > .notice { margin-bottom: 18px; }
 .editor-card { display: grid; gap: 17px; margin: 0 0 25px; padding: 24px; border: 1px solid #e9e6fb; border-radius: 15px; background: white; box-shadow: 0 9px 30px #3a31670a; }
+.rich-editor-field { display: grid; gap: 7px; }
+.field-label { color: #47475a; font-size: .82rem; font-weight: 600; }
+.rich-editor { overflow: hidden; border: 1px solid #e4e3ec; border-radius: 9px; background: white; transition: border .15s, box-shadow .15s; }
+.rich-editor:focus-within { border-color: #9589e8; box-shadow: 0 0 0 3px #6654d91a; }
+.editor-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 8px; border-bottom: 1px solid var(--line); background: #fbfaff; }
+.editor-toolbar button { display: inline-grid; min-width: 34px; min-height: 33px; place-items: center; padding: 0 8px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: #55556a; font-size: .78rem; font-weight: 700; }
+.editor-toolbar button:hover:not(:disabled), .editor-toolbar button[aria-pressed="true"] { border-color: #ded9fb; background: var(--soft-purple); color: var(--purple-dark); }
+.editor-toolbar button:focus-visible { outline: 2px solid var(--purple); outline-offset: 1px; }
+.editor-toolbar button:disabled { cursor: not-allowed; opacity: .45; }
+.toolbar-divider { width: 1px; height: 22px; margin: 0 3px; background: var(--line); }
+.rich-text-area { min-height: 180px; padding: 13px 15px; outline: none; color: var(--ink); font-size: .9rem; line-height: 1.65; overflow-wrap: anywhere; }
+.rich-text-area > :first-child { margin-top: 0; }
+.rich-text-area > :last-child { margin-bottom: 0; }
+.rich-text-area p { margin: 0 0 .65em; }
+.rich-text-area h1, .rich-text-area h2, .rich-text-area h3 { margin: .65em 0 .35em; letter-spacing: -.025em; }
+.rich-text-area h1 { font-size: 1.55rem; }
+.rich-text-area h2 { font-size: 1.3rem; }
+.rich-text-area h3 { font-size: 1.1rem; }
+.rich-text-area ul, .rich-text-area ol, .rich-note-content ul, .rich-note-content ol { padding-left: 1.5em; }
+.character-limit-error { color: #b64751; }
+.rich-note-content { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; }
+.rich-note-content p { margin: 0 0 .45em; }
+.rich-note-content h1, .rich-note-content h2, .rich-note-content h3 { margin: .4em 0; font-size: 1em; }
+.rich-note-content ul, .rich-note-content ol { margin: .35em 0; }
 .editor-heading { display: flex; align-items: flex-start; justify-content: space-between; }
 .editor-heading h2 { margin: 0; font-size: 1.16rem; }
 .icon-button { display: inline-grid; width: 33px; height: 33px; place-items: center; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #868599; font-size: 1.15rem; }
@@ -139,6 +163,9 @@ input:focus, textarea:focus { border-color: #9589e8; box-shadow: 0 0 0 3px #6654
   .notes-grid { grid-template-columns: 1fr; }
   .note-card { min-height: 205px; }
   .editor-card { padding: 18px; }
+  .editor-toolbar { gap: 2px; padding: 6px; }
+  .editor-toolbar button { min-width: 31px; padding: 0 6px; }
+  .rich-text-area { min-height: 155px; padding: 11px; }
   .editor-actions { align-items: flex-start; flex-direction: column; }
   .button-row { width: 100%; }
   .button-row .button { flex: 1; }
