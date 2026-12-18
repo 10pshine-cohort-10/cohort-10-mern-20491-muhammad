@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { authApi, clearToken, getApiError, hasToken, saveToken } from '../api/api'
 import AuthContext from './authContext'
 
+/** @param {{children: import('react').ReactNode}} props */
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { authApi, getApiError } from '../api/api'
 import { useAuth } from '../context/useAuth'
 
+/** @param {{mode: 'register' | 'login'}} props */
 export default function AuthForm({ mode }) {
   const isRegister = mode === 'register'
   const [form, setForm] = useState({ name: '', email: '', password: '' })
@@ -11,8 +12,10 @@ export default function AuthForm({ mode }) {
   const { signIn } = useAuth()
   const navigate = useNavigate()
 
+  /** @param {import('react').ChangeEvent<HTMLInputElement>} event */
   const update = (event) => setForm({ ...form, [event.target.name]: event.target.value })
 
+  /** @param {import('react').FormEvent<HTMLFormElement>} event */
   const submit = async (event) => {
     event.preventDefault()
     setError('')
