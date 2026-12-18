@@ -11,7 +11,6 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@tiptap/extension-underline": "^3.35.2",
     "@tiptap/react": "^3.35.2",
     "@tiptap/starter-kit": "^3.35.2",
     "axios": "^1.22.0",

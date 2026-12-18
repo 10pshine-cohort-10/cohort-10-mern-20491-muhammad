@@ -3,10 +3,12 @@ import { getNoteTextLength, sanitizeNoteContent } from "../utils/noteContent.js"
 
 const noteContentFormat = z.enum(["plain", "rich"]);
 
+/** @param {string} content @param {"plain" | "rich"} contentFormat @returns {string} */
 const normalizeContent = (content, contentFormat) => (
     contentFormat === "rich" ? sanitizeNoteContent(content) : content
 );
 
+/** @param {{content?: string, contentFormat?: "plain" | "rich"}} data @param {import('zod').RefinementCtx} context @returns {void} */
 const validateContent = (data, context) => {
     if (data.content === undefined) return;
 
@@ -25,6 +27,7 @@ const validateContent = (data, context) => {
     }
 };
 
+/** @param {{content: string, contentFormat: "plain" | "rich"}} data @returns {{content: string, contentFormat: "plain" | "rich"}} */
 const saveContent = (data) => (
     data.content === undefined
         ? data

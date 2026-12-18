@@ -25,6 +25,7 @@ export const sanitizeNoteContent = (content) => {
     return sanitizeHtml(content, {
         allowedTags: NOTE_TAGS,
         allowedAttributes: {},
+        nonTextTags: ["script", "style", "textarea", "option", "iframe", "noembed", "noframes", "noscript", "svg", "math", "object", "embed", "template"],
         enforceHtmlBoundary: true,
     });
 };
@@ -47,17 +48,22 @@ export const richContentToPlainText = (content) => {
     const safeContent = sanitizeNoteContent(content);
     const structuralBoundary = Symbol("structural boundary");
     const explicitLineBreak = Symbol("explicit line break");
+    const emptyBlock = Symbol("empty block");
     const events = [];
-    const tags = /<br\s*\/?\s*>|<\/(?:p|h1|h2|h3|li|blockquote|pre|ul|ol)\s*>|<[^>]+>/gi;
+    const tags = /<p>\s*<br\s*\/?\s*>\s*<\/p>|<br\s*\/?\s*>|<\/?(?:p|h1|h2|h3|li|blockquote|pre|ul|ol)\b[^>]*>|<[^>]+>/gi;
     let cursor = 0;
 
     for (const match of safeContent.matchAll(tags)) {
         const text = decode(safeContent.slice(cursor, match.index));
         if (text) events.push(text);
 
-        if (/^<br\b/i.test(match[0])) {
+        if (/^<p>\s*<br\b/i.test(match[0])) {
+            events.push(emptyBlock);
+        } else if (/^<br\b/i.test(match[0])) {
             events.push(explicitLineBreak);
         } else if (/^<\//.test(match[0]) && /<\/(?:p|h1|h2|h3|li|blockquote|pre|ul|ol)\s*>$/i.test(match[0])) {
+            events.push(structuralBoundary);
+        } else if (/^<(?:p|h1|h2|h3|li|blockquote|pre|ul|ol)\b/i.test(match[0]) && events.some((event) => typeof event === "string" && event.length > 0)) {
             events.push(structuralBoundary);
         }
 
@@ -79,6 +85,9 @@ export const richContentToPlainText = (content) => {
         } else if (event === explicitLineBreak) {
             output.push("\n");
             previousWasStructural = false;
+        } else if (event === emptyBlock) {
+            if (output.length > 0) output.push("\n");
+            previousWasStructural = true;
         } else {
             output.push(event);
             previousWasStructural = false;
@@ -88,24 +97,21 @@ export const richContentToPlainText = (content) => {
     return output.join("");
 };
 
-/** @param {string} text */
+/** @param {string} text @returns {number} */
 const countCharacters = (text) => {
     const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
     return Array.from(segmenter.segment(text)).length;
 };
 
-/** @param {string} text */
+/** @param {string} text @returns {boolean} */
 const hasVisibleText = (text) => text.replace(/[\s\p{Cf}]/gu, "").length > 0;
 
 /** @param {string} content @param {"plain" | "rich"} [contentFormat] */
 export const getNoteTextLength = (content, contentFormat = "plain") => {
     const text = contentFormat === "rich"
-        ? decode(sanitizeHtml(content, {
-            allowedTags: [],
-            allowedAttributes: {},
-            enforceHtmlBoundary: true,
-        }))
+        ? richContentToPlainText(content)
         : content;
 
-    return hasVisibleText(text) ? countCharacters(text) : 0;
+    const lines = text.split(/\r\n?|\n/);
+    return hasVisibleText(text) ? lines.reduce((total, block) => total + countCharacters(block), 0) + lines.length - 1 : 0;
 };

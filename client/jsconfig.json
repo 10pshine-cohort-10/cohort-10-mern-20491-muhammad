@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "types": ["vite/client"]
+  },
+  "include": [
+    "src/pages/NotesPage.jsx",
+    "src/utils/noteContent.js",
+    "src/api/api.js",
+    "src/context/authContext.js",
+    "src/context/AuthContext.jsx",
+    "src/context/useAuth.js",
+    "src/components/AuthForm.jsx"
+  ]
+}

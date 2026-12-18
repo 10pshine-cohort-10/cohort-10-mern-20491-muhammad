@@ -10,6 +10,9 @@
     "skipLibCheck": true
   },
   "include": [
-    "src/models/Note.js"
+    "src/models/Note.js",
+    "src/validators/noteValidator.js",
+    "src/services/noteService.js",
+    "src/utils/noteContent.js"
   ]
 }
